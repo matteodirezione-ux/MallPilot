@@ -140,7 +140,7 @@ export default function Marketing({ centroSelezionato, user }) {
         const diff = budgetSaved > 0 ? budgetSaved - consuntivo : null;
         const fmtC = (v) => new Intl.NumberFormat('it-IT', { style: 'currency', currency: 'EUR' }).format(v);
         return (
-          <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-4 items-start">
+          <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-4">
             <div className="bg-purple-50 border border-purple-200 rounded-xl p-4">
               <p className="text-xs text-purple-600 font-medium mb-2">Budget</p>
               <input type="number" value={budgetInput} onChange={e => setBudgetInput(e.target.value)}
