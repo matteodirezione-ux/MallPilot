@@ -6,6 +6,7 @@ import { Input } from '@/components/ui/input';
 import { Plus, Pencil, Trash2, ChevronDown, ChevronUp, TrendingUp, Megaphone, ChevronLeft, ChevronRight } from 'lucide-react';
 import { PieChart, Pie, Cell, ResponsiveContainer, Tooltip, Legend, BarChart, Bar, XAxis, YAxis, CartesianGrid } from 'recharts';
 import ExportMarketing from '@/components/marketing/ExportMarketing';
+import NotePiano from '@/components/marketing/NotePiano';
 import FormValoreMese from '@/components/contatori/FormValoreMese';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Label } from '@/components/ui/label';
@@ -139,7 +140,7 @@ export default function Marketing({ centroSelezionato, user }) {
         const diff = budgetSaved > 0 ? budgetSaved - consuntivo : null;
         const fmtC = (v) => new Intl.NumberFormat('it-IT', { style: 'currency', currency: 'EUR' }).format(v);
         return (
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+          <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-4 items-start">
             <div className="bg-purple-50 border border-purple-200 rounded-xl p-4">
               <p className="text-xs text-purple-600 font-medium mb-2">Budget</p>
               <input type="number" value={budgetInput} onChange={e => setBudgetInput(e.target.value)}
@@ -154,6 +155,7 @@ export default function Marketing({ centroSelezionato, user }) {
               <p className="text-xs font-medium mb-2 text-slate-500">Differenza</p>
               <p className={`text-xl font-bold ${diff === null ? 'text-slate-400' : diff >= 0 ? 'text-green-700' : 'text-red-700'}`}>{diff !== null ? fmtC(diff) : '–'}</p>
             </div>
+            <NotePiano centroId={centroId} anno={anno} />
           </div>
         );
       })()}
