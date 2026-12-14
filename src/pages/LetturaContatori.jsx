@@ -53,6 +53,8 @@ export default function LetturaContatori({ centroSelezionato, user }) {
 
   const ensureDaily = async (centroId, anno, mese) => {
     const every = await base44.entities.LetturaContatoreGiornaliero.filter({ centro_id: centroId });
+    // Se il mese è già stato inizializzato non ricreare nulla (evita di resuscitare contatori eliminati)
+    if (every.some(c => c.anno === anno && c.mese === mese)) return;
     const byNome = {};
     every.forEach(c => {
       const cur = byNome[c.nome];
@@ -81,10 +83,12 @@ export default function LetturaContatori({ centroSelezionato, user }) {
     setDailyLoading(false);
   };
 
-  const ensureAnno = async (centroId, anno) => {
-    const every = await base44.entities.LetturaContatore.filter({ centro_id: centroId });
+  const ensureAnno = async (centroId, anno, tipo) => {
+    const every = await base44.entities.LetturaContatore.filter({ centro_id: centroId, tipo });
+    // Se l'anno ha già contatori non ricreare nulla (evita duplicati in modifica e resurrezioni dopo eliminazione)
+    if (every.some(c => c.anno === anno)) return;
     const parentOf = (c) => every.find(x => x.id === c.contatore_padre_id);
-    const key = (c) => c.tipo + '|' + c.nome + '|' + (parentOf(c)?.nome || '');
+    const key = (c) => c.tipo + '|' + (c.nome || '').trim().toLowerCase() + '|' + (parentOf(c)?.nome || '');
     const byKey = {};
     every.forEach(c => { const k = key(c); if (!byKey[k] || c.anno > byKey[k].anno) byKey[k] = c; });
     const currentKeys = new Set(every.filter(c => c.anno === anno).map(key));
@@ -99,7 +103,7 @@ export default function LetturaContatori({ centroSelezionato, user }) {
         lettura_iniziale: direct ? null : (t.dic ?? t.lettura_iniziale ?? null),
       });
     }
-    const refreshed = await base44.entities.LetturaContatore.filter({ centro_id: centroId, anno });
+    const refreshed = await base44.entities.LetturaContatore.filter({ centro_id: centroId, anno, tipo });
     for (const t of missing.filter(m => m.contatore_padre_id)) {
       const pOld = parentOf(t);
       const newParent = refreshed.find(x => x.nome === pOld.nome && x.tipo === pOld.tipo && !x.contatore_padre_id);
@@ -114,10 +118,10 @@ export default function LetturaContatori({ centroSelezionato, user }) {
     }
   };
 
-  const loadContatori = async () => {
+  const loadContatori = async (bootstrap = true) => {
     setLoading(true);
     const isAll = centroSelezionato.id === 'tutti';
-    if (!isAll) await ensureAnno(centroSelezionato.id, anno);
+    if (!isAll && bootstrap) await ensureAnno(centroSelezionato.id, anno, tab);
     const data = isAll
       ? await base44.entities.LetturaContatore.filter({ anno })
       : await base44.entities.LetturaContatore.filter({ centro_id: centroSelezionato.id, anno });
@@ -130,15 +134,17 @@ export default function LetturaContatori({ centroSelezionato, user }) {
   const getSub = (padreId) => contatoriTipo.filter(c => c.contatore_padre_id === padreId);
 
   const handleSave = async (data) => {
-    const payload = {
-      ...data,
-      centro_id: centroSelezionato.id !== 'tutti' ? centroSelezionato.id : '',
-      contatore_padre_id: formPadre?.id || editing?.contatore_padre_id || null,
-    };
     if (editing) {
-      await base44.entities.LetturaContatore.update(editing.id, payload);
+      await base44.entities.LetturaContatore.update(editing.id, {
+        ...data,
+        contatore_padre_id: editing.contatore_padre_id || null,
+      });
     } else {
-      await base44.entities.LetturaContatore.create(payload);
+      await base44.entities.LetturaContatore.create({
+        ...data,
+        centro_id: centroSelezionato.id !== 'tutti' ? centroSelezionato.id : '',
+        contatore_padre_id: formPadre?.id || null,
+      });
     }
     setShowForm(false); setEditing(null); setFormPadre(null);
     loadContatori();
@@ -148,7 +154,7 @@ export default function LetturaContatori({ centroSelezionato, user }) {
     if (!confirm(`Eliminare "${c.nome}"${getSub(c.id).length ? ' e tutti i suoi sottocontatori' : ''}?`)) return;
     for (const s of getSub(c.id)) await base44.entities.LetturaContatore.delete(s.id);
     await base44.entities.LetturaContatore.delete(c.id);
-    loadContatori();
+    loadContatori(false);
   };
 
   const onEdit = (c) => { setFormPadre(null); setEditing(c); setShowForm(true); };
