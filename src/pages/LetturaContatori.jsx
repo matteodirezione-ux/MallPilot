@@ -17,6 +17,38 @@ const daysInMonth = (y, m) => new Date(y, m, 0).getDate();
 const MESI = ['gen','feb','mar','apr','mag','giu','lug','ago','set','ott','nov','dic'];
 const MESI_LABEL = ['Gen','Feb','Mar','Apr','Mag','Giu','Lug','Ago','Set','Ott','Nov','Dic'];
 
+// Totali mensili (solo contatori principali)
+const calcolaTotaliMese = (principali, mode, directConsumo) => MESI.map((_, i) => {
+  let tot = 0, has = false;
+  principali.forEach(c => {
+    let v = null;
+    if (mode === 'costi') {
+      v = c['costo_' + MESI[i]];
+    } else if (directConsumo) {
+      v = c[MESI[i]];
+    } else {
+      const val = c[MESI[i]];
+      const prev = i === 0 ? c.lettura_iniziale : c[MESI[i - 1]];
+      if (val != null && prev != null) v = val - prev;
+    }
+    if (v != null) { tot += v; has = true; }
+  });
+  return has ? tot : null;
+});
+
+// Media mensile del costo unitario (costo / consumo)
+const calcolaCostoUnitarioMese = (principali, directConsumo) => MESI.map((_, i) => {
+  let sum = 0, count = 0;
+  principali.forEach(c => {
+    const costo = c['costo_' + MESI[i]];
+    const val = c[MESI[i]];
+    const prev = i === 0 ? c.lettura_iniziale : c[MESI[i - 1]];
+    const cons = directConsumo ? val : (val != null && prev != null ? val - prev : null);
+    if (costo != null && cons != null && cons !== 0) { sum += costo / cons; count++; }
+  });
+  return count > 0 ? sum / count : null;
+});
+
 const TIPI = [
   { key: 'acqua_giornaliera', label: 'Acqua Giorn.', icon: Droplet, activeColor: 'bg-cyan-600 text-white', chartColor: '#0891b2', unitLabel: '€/m³' },
   { key: 'acqua', label: 'Acqua', icon: Droplet, activeColor: 'bg-blue-600 text-white', chartColor: '#3b82f6', unitLabel: '€/m³' },
@@ -42,9 +74,18 @@ export default function LetturaContatori({ centroSelezionato, user }) {
   const [dailyContatori, setDailyContatori] = useState([]);
   const [dailyLoading, setDailyLoading] = useState(true);
   const [showRilevazioneGiornaliera, setShowRilevazioneGiornaliera] = useState(false);
+  const [precContatori, setPrecContatori] = useState([]);
 
   useEffect(() => {
     if (centroSelezionato?.id && tab !== 'acqua_giornaliera') loadContatori();
+  }, [centroSelezionato?.id, anno, tab]);
+
+  // Contatori dell'anno precedente (sola lettura, per il confronto nel grafico)
+  useEffect(() => {
+    if (!centroSelezionato?.id || tab === 'acqua_giornaliera') { setPrecContatori([]); return; }
+    const q = { anno: anno - 1, tipo: tab };
+    if (centroSelezionato.id !== 'tutti') q.centro_id = centroSelezionato.id;
+    base44.entities.LetturaContatore.filter(q).then(setPrecContatori);
   }, [centroSelezionato?.id, anno, tab]);
 
   useEffect(() => {
@@ -183,24 +224,10 @@ export default function LetturaContatori({ centroSelezionato, user }) {
 
   // Per energia i valori sono consumi diretti, non letture cumulative
   const directConsumo = tab === 'energia';
-  // Totale consumo mensile (solo contatori principali)
-  const totaleMese = MESI.map((_, i) => {
-    let tot = 0, has = false;
-    principali.forEach(c => {
-      let v = null;
-      if (mode === 'costi') {
-        v = c['costo_' + MESI[i]];
-      } else if (directConsumo) {
-        v = c[MESI[i]];
-      } else {
-        const val = c[MESI[i]];
-        const prev = i === 0 ? c.lettura_iniziale : c[MESI[i - 1]];
-        if (val != null && prev != null) v = val - prev;
-      }
-      if (v != null) { tot += v; has = true; }
-    });
-    return has ? tot : null;
-  });
+  // Totali mensili anno corrente e anno precedente
+  const principaliPrec = precContatori.filter(c => !c.contatore_padre_id);
+  const totaleMese = calcolaTotaliMese(principali, mode, directConsumo);
+  const totaleMesePrec = calcolaTotaliMese(principaliPrec, mode, directConsumo);
   const totaleAnnuo = mode === 'costo_unitario' ? null : (totaleMese.some(v => v != null) ? totaleMese.reduce((s, v) => s + (v || 0), 0) : null);
 
   if (!centroSelezionato?.id) return <div className="p-8 text-center text-slate-500">Seleziona un centro commerciale</div>;
@@ -347,31 +374,25 @@ export default function LetturaContatori({ centroSelezionato, user }) {
         <GraficoContatori
           totaleMese={totaleMese}
           totaleAnnuo={totaleAnnuo}
+          seriePrecedente={totaleMesePrec}
+          anno={anno}
+          annoPrecedente={anno - 1}
           label={tab === 'fotovoltaico' ? 'Produzione' : 'Consumo'}
           accentColor={TIPI.find(t => t.key === tab)?.chartColor}
         />
       )}
       {!loading && principali.length > 0 && mode === 'costo_unitario' && (() => {
-        const getCostoUnitarioMese = (i) => {
-          let sum = 0, count = 0;
-          principali.forEach(c => {
-            const costo = c['costo_' + MESI[i]];
-            const cons = directConsumo ? c[MESI[i]] : (() => {
-              const val = c[MESI[i]];
-              const prev = i === 0 ? c.lettura_iniziale : c[MESI[i - 1]];
-              return val != null && prev != null ? val - prev : null;
-            })();
-            if (costo != null && cons != null && cons !== 0) { sum += costo / cons; count++; }
-          });
-          return count > 0 ? sum / count : null;
-        };
-        const mediaPerMese = MESI.map((_, i) => getCostoUnitarioMese(i));
+        const mediaPerMese = calcolaCostoUnitarioMese(principali, directConsumo);
+        const mediaPerMesePrec = calcolaCostoUnitarioMese(principaliPrec, directConsumo);
         const mediaValidi = mediaPerMese.filter(v => v != null);
         const mediaAnnua = mediaValidi.length > 0 ? mediaValidi.reduce((s, v) => s + v, 0) / mediaValidi.length : null;
         return (
           <GraficoContatori
             totaleMese={mediaPerMese}
             totaleAnnuo={mediaAnnua}
+            seriePrecedente={mediaPerMesePrec}
+            anno={anno}
+            annoPrecedente={anno - 1}
             label={`${TIPI.find(t => t.key === tab)?.unitLabel || '€/Unità'} (media)`}
             accentColor="#d97706"
             formatValue={(v) => v == null ? '—' : '€ ' + v.toLocaleString('it-IT', { minimumFractionDigits: 3, maximumFractionDigits: 4 })}
