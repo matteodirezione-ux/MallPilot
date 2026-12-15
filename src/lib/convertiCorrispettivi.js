@@ -34,12 +34,20 @@ function parseDelimitedCSV(text, delim) {
   });
 }
 
-function parseSemicolonCSV(text) {
-  return parseDelimitedCSV(text, ';');
-}
-
 function parseCommaCSV(text) {
   return parseDelimitedCSV(text, ',');
+}
+
+// Rileva il delimitatore dalla prima riga (; oppure ,) ignorando i campi tra virgolette
+function detectDelimiter(text) {
+  const firstLine = (text.split(/\r?\n/)[0] || '');
+  let semi = 0, comma = 0, inQuotes = false;
+  for (const ch of firstLine) {
+    if (ch === '"') inQuotes = !inQuotes;
+    else if (!inQuotes && ch === ';') semi++;
+    else if (!inQuotes && ch === ',') comma++;
+  }
+  return semi >= comma ? ';' : ',';
 }
 
 // --- Flexible field getter (case-insensitive) ---
@@ -115,7 +123,7 @@ async function parseSourceFile(file, rawCsv = false) {
   const name = file.name.toLowerCase();
   if (name.endsWith('.csv')) {
     const text = (await file.text()).replace(/^\ufeff/, '');
-    return rawCsv ? parseCommaCSV(text) : parseSemicolonCSV(text);
+    return rawCsv ? parseCommaCSV(text) : parseDelimitedCSV(text, detectDelimiter(text));
   }
   const data = await file.arrayBuffer();
   const wb = XLSX.read(data, { type: 'array' });
@@ -154,15 +162,15 @@ function aggregateData(rows, nameToLocale, nameLocaleList, matrixLocales) {
       const monthKey = keys.find(k => /month|mese/i.test(k));
       if (monthKey) month = String(row[monthKey] || '').trim();
     }
-    const ttc = parseFloat(getField(row, 'DeclaredTurnoverTTC')) || 0;
-    const ht = parseFloat(getField(row, 'DeclaredTurnoverHT')) || 0;
+    const ttc = parseFloat(getField(row, 'DeclaredTurnoverTTC', 'question_lordo', 'TurnoverTTC', 'Lordo')) || 0;
+    const ht = parseFloat(getField(row, 'DeclaredTurnoverHT', 'question2_netto', 'TurnoverHT', 'Netto')) || 0;
     // Fatturato = importo senza IVA (il più basso tra TTC e HT)
     const fatturato = (ttc > 0 && ht > 0) ? Math.min(ttc, ht) : (ttc || ht);
     // Segnala se HT > TTC (possibile errore di inserimento)
     if (ttc > 0 && ht > 0 && ht > ttc) {
       anomalies.push({ store: store || unitNo, ttc, ht });
     }
-    const transactions = parseInt(getField(row, 'transactions')) || 0;
+    const transactions = parseInt(getField(row, 'transactions', 'footfall_scontrini', 'Transazioni', 'Scontrini')) || 0;
     if (!byUnit[unitNo]) byUnit[unitNo] = { fatturato: 0, scontrini: 0, insegna: store };
     byUnit[unitNo].fatturato += fatturato;
     byUnit[unitNo].scontrini += transactions;
