@@ -51,6 +51,7 @@ export default function CapexPage({ centroSelezionato, user }) {
   const [currentMonth, setCurrentMonth] = useState(new Date());
   const [annoSelezionato, setAnnoSelezionato] = useState(new Date().getFullYear());
   const [lightbox, setLightbox] = useState(null);
+  const [nuovoTodo, setNuovoTodo] = useState('');
 
   const isVigilanza = user?.tipo_account === 'vigilanza';
   const canEdit = !isVigilanza;
@@ -687,7 +688,7 @@ export default function CapexPage({ centroSelezionato, user }) {
 
       {/* Dialog Dettaglio */}
       {dettaglio && (
-        <Dialog open={!!dettaglio} onOpenChange={() => setDettaglio(null)}>
+        <Dialog open={!!dettaglio} onOpenChange={() => { setDettaglio(null); setNuovoTodo(''); }}>
           <DialogContent className="max-w-lg max-h-[90vh] overflow-y-auto">
             <DialogHeader>
               <DialogTitle>{dettaglio.titolo}</DialogTitle>
@@ -718,6 +719,8 @@ export default function CapexPage({ centroSelezionato, user }) {
                 onToggle={(idx) => toggleTodo(dettaglio, idx)}
                 onAdd={(testo) => addTodo(dettaglio, testo)}
                 onRemove={(idx) => removeTodo(dettaglio, idx)}
+                nuovo={nuovoTodo}
+                onNuovoChange={setNuovoTodo}
               />
 
               {(dettaglio.duvri_urls?.length > 0 || dettaglio.cse) && (

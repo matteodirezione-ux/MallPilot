@@ -1,16 +1,15 @@
-import React, { useState } from 'react';
+import React from 'react';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { Plus, X } from 'lucide-react';
 
-export default function TodoCapex({ items = [], canEdit, onToggle, onAdd, onRemove }) {
-  const [nuovo, setNuovo] = useState('');
+export default function TodoCapex({ items = [], canEdit, onToggle, onAdd, onRemove, nuovo = '', onNuovoChange }) {
   const done = items.filter(t => t.completato).length;
 
   const aggiungi = () => {
     if (!nuovo.trim()) return;
     onAdd(nuovo.trim());
-    setNuovo('');
+    onNuovoChange('');
   };
 
   return (
@@ -51,8 +50,10 @@ export default function TodoCapex({ items = [], canEdit, onToggle, onAdd, onRemo
       {canEdit && (
         <div className="flex gap-2">
           <Input
+            type="text"
+            autoComplete="off"
             value={nuovo}
-            onChange={e => setNuovo(e.target.value)}
+            onChange={e => onNuovoChange(e.target.value)}
             placeholder="Aggiungi attività..."
             onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); aggiungi(); } }}
           />
