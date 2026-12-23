@@ -1,9 +1,9 @@
 import React from 'react';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
-import { Plus, X } from 'lucide-react';
+import { Plus, X, CalendarPlus, Loader2 } from 'lucide-react';
 
-export default function TodoCapex({ items = [], canEdit, onToggle, onAdd, onRemove, nuovo = '', onNuovoChange }) {
+export default function TodoCapex({ items = [], canEdit, onToggle, onAdd, onRemove, nuovo = '', onNuovoChange, onCalendar, calendarLoading }) {
   const done = items.filter(t => t.completato).length;
 
   const aggiungi = () => {
@@ -38,6 +38,17 @@ export default function TodoCapex({ items = [], canEdit, onToggle, onAdd, onRemo
               <span className={`flex-1 ${t.completato ? 'line-through text-slate-400' : 'text-slate-700'}`}>
                 {t.testo}
               </span>
+              {onCalendar && (
+                <button
+                  type="button"
+                  title="Aggiungi a Google Calendar"
+                  onClick={() => onCalendar(idx)}
+                  disabled={calendarLoading === idx}
+                  className="text-slate-400 hover:text-blue-600 disabled:opacity-50"
+                >
+                  {calendarLoading === idx ? <Loader2 className="w-4 h-4 animate-spin" /> : <CalendarPlus className="w-4 h-4" />}
+                </button>
+              )}
               {canEdit && (
                 <button type="button" onClick={() => onRemove(idx)} className="text-slate-400 hover:text-red-600">
                   <X className="w-4 h-4" />

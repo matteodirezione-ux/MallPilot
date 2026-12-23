@@ -17,6 +17,7 @@ import { format, startOfMonth, endOfMonth, eachDayOfInterval, addMonths, subMont
 import { it } from 'date-fns/locale';
 import FormCapex from '@/components/capex/FormCapex';
 import TodoCapex from '@/components/capex/TodoCapex';
+import { toast } from 'sonner';
 
 const STATO_CONFIG = {
   da_proporre:    { label: 'Da proporre',   color: 'bg-white text-slate-600 border-slate-300' },
@@ -52,6 +53,7 @@ export default function CapexPage({ centroSelezionato, user }) {
   const [annoSelezionato, setAnnoSelezionato] = useState(new Date().getFullYear());
   const [lightbox, setLightbox] = useState(null);
   const [nuovoTodo, setNuovoTodo] = useState('');
+  const [calendarLoading, setCalendarLoading] = useState(null);
 
   const isVigilanza = user?.tipo_account === 'vigilanza';
   const canEdit = !isVigilanza;
@@ -415,6 +417,29 @@ export default function CapexPage({ centroSelezionato, user }) {
     saveTodoList(capexItem, updated);
   };
 
+  const handleCreaEvento = async (idx) => {
+    if (!dettaglio) return;
+    const item = (dettaglio.todo_list || [])[idx];
+    if (!item) return;
+    setCalendarLoading(idx);
+    try {
+      await base44.functions.invoke('creaEventoGoogleCalendar', {
+        attivita: item.testo,
+        capex_titolo: dettaglio.titolo,
+        descrizione: dettaglio.descrizione || '',
+        fornitore: dettaglio.fornitore || '',
+        data_inizio: dettaglio.data_inizio || null,
+        data_fine: dettaglio.data_fine || null,
+        centro_nome: centroSelezionato?.nome || '',
+      });
+      toast.success('Evento creato su Google Calendar');
+    } catch (e) {
+      toast.error("Impossibile creare l'evento su Google Calendar");
+    } finally {
+      setCalendarLoading(null);
+    }
+  };
+
   const annoCorrente = new Date().getFullYear();
 
   // Capex dell'anno selezionato — la lista usa anno_capex (con fallback a data_inizio per retrocompatibilità)
@@ -721,6 +746,8 @@ export default function CapexPage({ centroSelezionato, user }) {
                 onRemove={(idx) => removeTodo(dettaglio, idx)}
                 nuovo={nuovoTodo}
                 onNuovoChange={setNuovoTodo}
+                onCalendar={handleCreaEvento}
+                calendarLoading={calendarLoading}
               />
 
               {(dettaglio.duvri_urls?.length > 0 || dettaglio.cse) && (
