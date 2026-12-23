@@ -16,6 +16,7 @@ import ImageLightbox from '@/components/ui/ImageLightbox';
 import { format, startOfMonth, endOfMonth, eachDayOfInterval, addMonths, subMonths, isSameDay, isWithinInterval, addDays, subDays } from 'date-fns';
 import { it } from 'date-fns/locale';
 import FormCapex from '@/components/capex/FormCapex';
+import TodoCapex from '@/components/capex/TodoCapex';
 
 const STATO_CONFIG = {
   da_proporre:    { label: 'Da proporre',   color: 'bg-white text-slate-600 border-slate-300' },
@@ -392,6 +393,13 @@ export default function CapexPage({ centroSelezionato, user }) {
     loadCapex();
   };
 
+  const toggleTodo = async (capexItem, idx) => {
+    const updated = (capexItem.todo_list || []).map((t, i) => i === idx ? { ...t, completato: !t.completato } : t);
+    await base44.entities.Capex.update(capexItem.id, { todo_list: updated });
+    setCapexList(prev => prev.map(c => c.id === capexItem.id ? { ...c, todo_list: updated } : c));
+    setDettaglio(prev => prev && prev.id === capexItem.id ? { ...prev, todo_list: updated } : prev);
+  };
+
   const annoCorrente = new Date().getFullYear();
 
   // Capex dell'anno selezionato — la lista usa anno_capex (con fallback a data_inizio per retrocompatibilità)
@@ -567,6 +575,11 @@ export default function CapexPage({ centroSelezionato, user }) {
                     <span className={`text-xs px-2 py-0.5 rounded-full font-medium ${CATEGORIA_CONFIG[c.categoria]?.color}`}>
                       {CATEGORIA_CONFIG[c.categoria]?.label}
                     </span>
+                    {c.todo_list?.length > 0 && (
+                      <span className="text-xs px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 border border-slate-200 font-medium">
+                        ✓ {c.todo_list.filter(t => t.completato).length}/{c.todo_list.length} attività
+                      </span>
+                    )}
                   </div>
                   {c.descrizione && <p className="text-xs text-slate-500 truncate mb-1">{c.descrizione}</p>}
                   {c.note && <p className="text-xs text-slate-400 italic mb-2 line-clamp-2">📝 {c.note}</p>}
@@ -684,6 +697,12 @@ export default function CapexPage({ centroSelezionato, user }) {
                 {!isVigilanza && dettaglio.costo_effettivo && <div><p className="text-xs text-slate-400 font-medium">Costo effettivo</p><p className="font-medium text-green-700">{fmt(dettaglio.costo_effettivo)}</p></div>}
               </div>
               {dettaglio.note && <div><p className="text-xs text-slate-400 font-medium mb-1">Note</p><p className="text-sm text-slate-600 bg-slate-50 p-2 rounded">{dettaglio.note}</p></div>}
+
+              <TodoCapex
+                items={dettaglio.todo_list || []}
+                canEdit={canEdit}
+                onToggle={(idx) => toggleTodo(dettaglio, idx)}
+              />
 
               {(dettaglio.duvri_urls?.length > 0 || dettaglio.cse) && (
                 <div>

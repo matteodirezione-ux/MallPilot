@@ -111,6 +111,27 @@
         "type": "string"
       },
       "description": "Lista dei Dispositivi di Protezione Individuale"
+    },
+    "todo_list": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "testo": {
+            "type": "string",
+            "description": "Descrizione dell'attivit\u00e0"
+          },
+          "completato": {
+            "type": "boolean",
+            "default": false,
+            "description": "Se l'attivit\u00e0 \u00e8 stata completata"
+          }
+        },
+        "required": [
+          "testo"
+        ]
+      },
+      "description": "To-do list delle attivit\u00e0 dell'intervento"
     }
   },
   "required": [

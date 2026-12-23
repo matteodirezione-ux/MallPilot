@@ -26,7 +26,8 @@ const defaultCapex = (centroId, anno) => ({
   allegati_urls: [],
   duvri_urls: [],
   lavoratori_note: '',
-  dpi: []
+  dpi: [],
+  todo_list: []
 });
 
 export default function FormCapex({ open, onClose, capex, centroId, annoDefault, onSave }) {
@@ -34,6 +35,7 @@ export default function FormCapex({ open, onClose, capex, centroId, annoDefault,
   const [uploading, setUploading] = useState(false);
   const [saving, setSaving] = useState(false);
   const [newDpi, setNewDpi] = useState('');
+  const [newTodo, setNewTodo] = useState('');
 
   useEffect(() => {
     if (capex) {
@@ -102,6 +104,29 @@ export default function FormCapex({ open, onClose, capex, centroId, annoDefault,
     setForm(prev => ({
       ...prev,
       dpi: prev.dpi.filter((_, i) => i !== idx)
+    }));
+  };
+
+  const addTodo = () => {
+    if (!newTodo.trim()) return;
+    setForm(prev => ({
+      ...prev,
+      todo_list: [...(prev.todo_list || []), { testo: newTodo.trim(), completato: false }]
+    }));
+    setNewTodo('');
+  };
+
+  const toggleTodo = (idx) => {
+    setForm(prev => ({
+      ...prev,
+      todo_list: prev.todo_list.map((t, i) => i === idx ? { ...t, completato: !t.completato } : t)
+    }));
+  };
+
+  const removeTodo = (idx) => {
+    setForm(prev => ({
+      ...prev,
+      todo_list: prev.todo_list.filter((_, i) => i !== idx)
     }));
   };
 
@@ -299,6 +324,43 @@ export default function FormCapex({ open, onClose, capex, centroId, annoDefault,
                 size="sm"
               />
               <Button type="button" onClick={addDpi} variant="outline" size="sm">
+                <Plus className="w-3 h-3" />
+              </Button>
+            </div>
+          </div>
+
+          {/* To-do list attività */}
+          <div>
+            <Label>Attività da completare</Label>
+            {form.todo_list?.length > 0 && (
+              <div className="space-y-1 mt-1 mb-2">
+                {form.todo_list.map((t, idx) => (
+                  <div key={idx} className="flex items-center gap-2 p-2 bg-slate-50 rounded border text-sm">
+                    <input
+                      type="checkbox"
+                      checked={!!t.completato}
+                      onChange={() => toggleTodo(idx)}
+                      className="w-4 h-4 accent-blue-600 cursor-pointer"
+                    />
+                    <span className={`flex-1 ${t.completato ? 'line-through text-slate-400' : 'text-slate-700'}`}>{t.testo}</span>
+                    <button type="button" onClick={() => removeTodo(idx)} className="text-red-600 hover:text-red-700">
+                      <X className="w-4 h-4" />
+                    </button>
+                  </div>
+                ))}
+                <p className="text-xs text-slate-500">
+                  {form.todo_list.filter(t => t.completato).length}/{form.todo_list.length} completate
+                </p>
+              </div>
+            )}
+            <div className="flex gap-2">
+              <Input
+                value={newTodo}
+                onChange={(e) => setNewTodo(e.target.value)}
+                placeholder="Es. Ordine materiali"
+                onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); addTodo(); } }}
+              />
+              <Button type="button" onClick={addTodo} variant="outline" size="sm">
                 <Plus className="w-3 h-3" />
               </Button>
             </div>
