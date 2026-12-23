@@ -7,6 +7,15 @@ import { jsPDF } from 'jspdf';
 const MESI = ['gen','feb','mar','apr','mag','giu','lug','ago','set','ott','nov','dic'];
 const MESI_LABEL = ['GEN','FEB','MAR','APR','MAG','GIU','LUG','AGO','SET','OTT','NOV','DIC'];
 
+const primoMeseAttivo = (row) => {
+  for (let i = 0; i < MESI.length; i++) {
+    if (row[MESI[i]] && row[MESI[i]] > 0) return i;
+  }
+  return 12;
+};
+const ordinaRows = (list) => [...list].sort((a, b) => primoMeseAttivo(a) - primoMeseAttivo(b));
+const rowsSezione = (rows, key) => ordinaRows(rows.filter(r => r.sezione === key));
+
 const sum = (rows, mese) => rows.reduce((acc, r) => acc + (r[mese] || 0), 0);
 const totaleBudget = (rows) => rows.reduce((acc, r) => acc + (r.budget_totale || 0), 0);
 const fmtN = (v) => v ? v.toLocaleString('it-IT') : '';
@@ -150,7 +159,7 @@ async function exportExcel(rows, anno, centroNome, logoUrl, budgetSaved) {
 
   // ── Sezioni ───────────────────────────────────────────────────────────
   SEZIONI.forEach(s => {
-    const sRows = rows.filter(r => r.sezione === s.key);
+    const sRows = rowsSezione(rows, s.key);
     const { hex, label } = s;
 
     // Header sezione
@@ -252,15 +261,15 @@ async function exportExcel(rows, anno, centroNome, logoUrl, budgetSaved) {
   ws.getCell(R, 1).alignment = { horizontal: 'left', vertical: 'middle' };
   ws.getCell(R, 1).border = medBorder;
 
-  ws.getCell(R, 2).value = { formula: `B${rOn}+B${rOff}`, result: totaleBudget([...rows.filter(r=>r.sezione==='comunicazione_online'),...rows.filter(r=>r.sezione==='comunicazione_offline')]) };
+  const commRowsExcel = [...rowsSezione(rows, 'comunicazione_online'), ...rowsSezione(rows, 'comunicazione_offline')];
+  ws.getCell(R, 2).value = { formula: `B${rOn}+B${rOff}`, result: totaleBudget(commRowsExcel) };
   ws.getCell(R, 2).numFmt = numFmt; ws.getCell(R, 2).font = { bold: true, size: 9, color: { argb: 'FF1E293B' } };
   ws.getCell(R, 2).fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: `FF${lightGray}` } };
   ws.getCell(R, 2).alignment = { horizontal: 'right', vertical: 'middle' }; ws.getCell(R, 2).border = medBorder;
 
   MESI.forEach((m, mi) => {
     const cl = String.fromCharCode(67 + mi);
-    const commRows = [...rows.filter(r=>r.sezione==='comunicazione_online'),...rows.filter(r=>r.sezione==='comunicazione_offline')];
-    ws.getCell(R, 3 + mi).value = { formula: `${cl}${rOn}+${cl}${rOff}`, result: sum(commRows, m) };
+    ws.getCell(R, 3 + mi).value = { formula: `${cl}${rOn}+${cl}${rOff}`, result: sum(commRowsExcel, m) };
     ws.getCell(R, 3 + mi).numFmt = numFmt; ws.getCell(R, 3 + mi).font = { bold: true, size: 9, color: { argb: 'FF1E293B' } };
     ws.getCell(R, 3 + mi).fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: `FF${lightGray}` } };
     ws.getCell(R, 3 + mi).alignment = { horizontal: 'right', vertical: 'middle' }; ws.getCell(R, 3 + mi).border = medBorder;
@@ -423,13 +432,13 @@ export default function ExportMarketing({ rows, anno, centroNome, centroLogo, bu
 
       drawRow(['VOCE', 'TOTALE', ...MESI_LABEL], [30, 58, 95], [255, 255, 255], true);
       SEZIONI.forEach(s => {
-        const sRows = rows.filter(r => r.sezione === s.key);
+        const sRows = rowsSezione(rows, s.key);
         drawRow([s.label, '', ...MESI.map(() => '')], s.rgb, [255, 255, 255], true);
         sRows.forEach((r, idx) => drawRow([r.nome, fmtN(r.budget_totale), ...MESI.map(m => fmtN(r[m]))], idx % 2 === 1 ? [248, 250, 252] : null, null, false));
         drawRow([`Totale ${s.label}`, fmtN(totaleBudget(sRows)), ...MESI.map(m => fmtN(sum(sRows, m)))], [226, 232, 240], [30, 41, 59], true);
         y += 1.5;
       });
-      const commRows = [...rows.filter(r=>r.sezione==='comunicazione_online'),...rows.filter(r=>r.sezione==='comunicazione_offline')];
+      const commRows = [...rowsSezione(rows, 'comunicazione_online'), ...rowsSezione(rows, 'comunicazione_offline')];
       drawRow(['TOTALE COMUNICAZIONE', fmtN(totaleBudget(commRows)), ...MESI.map(m => fmtN(sum(commRows, m)))], [226, 232, 240], [30, 41, 59], true);
       drawRow(['TOTALE BUDGET', fmtN(totaleBudget(rows)), ...MESI.map(m => fmtN(sum(rows, m)))], [30, 58, 95], [255, 255, 255], true, 8);
 
