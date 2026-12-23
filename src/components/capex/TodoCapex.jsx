@@ -1,33 +1,66 @@
-import React from 'react';
+import React, { useState } from 'react';
+import { Input } from '@/components/ui/input';
+import { Button } from '@/components/ui/button';
+import { Plus, X } from 'lucide-react';
 
-export default function TodoCapex({ items, canEdit, onToggle }) {
-  if (!items?.length) return null;
+export default function TodoCapex({ items = [], canEdit, onToggle, onAdd, onRemove }) {
+  const [nuovo, setNuovo] = useState('');
   const done = items.filter(t => t.completato).length;
+
+  const aggiungi = () => {
+    if (!nuovo.trim()) return;
+    onAdd(nuovo.trim());
+    setNuovo('');
+  };
 
   return (
     <div>
       <p className="text-xs text-slate-400 font-medium mb-2">
         Attività completate {done}/{items.length}
       </p>
-      <div className="space-y-1">
-        {items.map((t, idx) => (
-          <label
-            key={idx}
-            className={`flex items-center gap-2 p-2 rounded border text-sm ${
-              t.completato ? 'bg-green-50 border-green-200' : 'bg-slate-50 border-slate-200'
-            } ${canEdit ? 'cursor-pointer' : ''}`}
-          >
-            <input
-              type="checkbox"
-              checked={!!t.completato}
-              disabled={!canEdit}
-              onChange={() => onToggle(idx)}
-              className="w-4 h-4 accent-green-600 cursor-pointer disabled:cursor-default"
-            />
-            <span className={t.completato ? 'line-through text-slate-400' : 'text-slate-700'}>{t.testo}</span>
-          </label>
-        ))}
-      </div>
+      {items.length === 0 ? (
+        <p className="text-sm text-slate-400 italic mb-2">Nessuna attività inserita</p>
+      ) : (
+        <div className="space-y-1 mb-2">
+          {items.map((t, idx) => (
+            <div
+              key={idx}
+              className={`flex items-center gap-2 p-2 rounded border text-sm ${
+                t.completato ? 'bg-green-50 border-green-200' : 'bg-slate-50 border-slate-200'
+              }`}
+            >
+              <input
+                type="checkbox"
+                checked={!!t.completato}
+                disabled={!canEdit}
+                onChange={() => onToggle(idx)}
+                className="w-4 h-4 accent-green-600 cursor-pointer disabled:cursor-default"
+              />
+              <span className={`flex-1 ${t.completato ? 'line-through text-slate-400' : 'text-slate-700'}`}>
+                {t.testo}
+              </span>
+              {canEdit && (
+                <button type="button" onClick={() => onRemove(idx)} className="text-slate-400 hover:text-red-600">
+                  <X className="w-4 h-4" />
+                </button>
+              )}
+            </div>
+          ))}
+        </div>
+      )}
+      {canEdit && (
+        <div className="flex gap-2">
+          <Input
+            value={nuovo}
+            onChange={e => setNuovo(e.target.value)}
+            placeholder="Aggiungi attività..."
+            onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); aggiungi(); } }}
+          />
+          <Button type="button" onClick={aggiungi} variant="outline" size="sm">
+            <Plus className="w-3.5 h-3.5" />
+          </Button>
+        </div>
+      )}
     </div>
   );
 }

@@ -393,11 +393,25 @@ export default function CapexPage({ centroSelezionato, user }) {
     loadCapex();
   };
 
-  const toggleTodo = async (capexItem, idx) => {
-    const updated = (capexItem.todo_list || []).map((t, i) => i === idx ? { ...t, completato: !t.completato } : t);
+  const saveTodoList = async (capexItem, updated) => {
     await base44.entities.Capex.update(capexItem.id, { todo_list: updated });
     setCapexList(prev => prev.map(c => c.id === capexItem.id ? { ...c, todo_list: updated } : c));
     setDettaglio(prev => prev && prev.id === capexItem.id ? { ...prev, todo_list: updated } : prev);
+  };
+
+  const toggleTodo = (capexItem, idx) => {
+    const updated = (capexItem.todo_list || []).map((t, i) => i === idx ? { ...t, completato: !t.completato } : t);
+    saveTodoList(capexItem, updated);
+  };
+
+  const addTodo = (capexItem, testo) => {
+    const updated = [...(capexItem.todo_list || []), { testo, completato: false }];
+    saveTodoList(capexItem, updated);
+  };
+
+  const removeTodo = (capexItem, idx) => {
+    const updated = (capexItem.todo_list || []).filter((_, i) => i !== idx);
+    saveTodoList(capexItem, updated);
   };
 
   const annoCorrente = new Date().getFullYear();
@@ -702,6 +716,8 @@ export default function CapexPage({ centroSelezionato, user }) {
                 items={dettaglio.todo_list || []}
                 canEdit={canEdit}
                 onToggle={(idx) => toggleTodo(dettaglio, idx)}
+                onAdd={(testo) => addTodo(dettaglio, testo)}
+                onRemove={(idx) => removeTodo(dettaglio, idx)}
               />
 
               {(dettaglio.duvri_urls?.length > 0 || dettaglio.cse) && (
