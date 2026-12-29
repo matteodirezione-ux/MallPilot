@@ -13,6 +13,7 @@ import { toast } from 'sonner';
 import { format, differenceInDays } from 'date-fns';
 import { it } from 'date-fns/locale';
 import { cercaCap } from '@/lib/capLookup';
+import VisuraUpload from '@/components/clienti/VisuraUpload';
 
 export default function Clienti({ centroSelezionato }) {
   const [clienti, setClienti] = useState([]);
@@ -144,6 +145,25 @@ export default function Clienti({ centroSelezionato }) {
     }
   };
 
+  const handleVisuraData = async (data) => {
+    const filled = {};
+    Object.entries(data || {}).forEach(([key, value]) => {
+      if (typeof value === 'string' && value.trim() && formData[key] !== undefined) {
+        filled[key] = value.trim();
+      }
+    });
+    if (filled.partita_iva) filled.partita_iva = filled.partita_iva.replace(/\s+/g, '');
+    if (filled.cap) {
+      filled.cap = filled.cap.replace(/\D/g, '').slice(0, 5);
+      const risultato = await cercaCap(filled.cap);
+      if (risultato) {
+        filled.citta = risultato.citta;
+        filled.provincia = risultato.provincia;
+      }
+    }
+    setFormData(prev => ({ ...prev, ...filled }));
+  };
+
   const handleEdit = (cliente) => {
     setEditingCliente(cliente);
     setFormData({ ...cliente });
@@ -167,6 +187,7 @@ export default function Clienti({ centroSelezionato }) {
     setFormData({
       ragione_sociale: '',
       legale_rappresentante: '',
+      legale_rappresentante_cf: '',
       partita_iva: '',
       codice_fiscale: '',
       codice_sdi: '',
@@ -271,6 +292,7 @@ export default function Clienti({ centroSelezionato }) {
               {/* Step 0: Dati Azienda */}
               {wizardStep === 0 && (
                 <div className="space-y-3">
+                  <VisuraUpload onExtracted={handleVisuraData} />
                   {[
                     { label: 'Ragione Sociale *', key: 'ragione_sociale', required: true },
                     { label: 'Partita IVA *', key: 'partita_iva', required: true },
