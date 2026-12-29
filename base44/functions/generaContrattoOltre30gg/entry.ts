@@ -192,7 +192,9 @@ Deno.serve(async (req) => {
       {
         titolo: "15 - RECESSO",
         paragrafi: [
-          "In considerazione della peculiarita' dell'attivita' esercitata dalla Conduttrice sull'area qui concessale in godimento e della transitorietà e temporaneità delle esigenze locative, a ciascuna delle Parti viene riconosciuta la facolta' di recedere dal contratto, anche senza necessita' di alcuna motivazione, ma previo preavviso di almeno 15 (quindici) giorni rispetto al giorno in cui il recesso avra' efficacia. La relativa comunicazione dovra' essere inviata mediante lettera raccomandata con avviso di ricevimento."
+          "In considerazione della peculiarita' dell'attivita' esercitata dalla Conduttrice sull'area qui concessale in godimento e della transitorietà e temporaneità delle esigenze locative, alla sola Parte Concedente e' riconosciuta la facolta' di recedere anticipatamente dal presente contratto, anche senza necessita' di indicarne la motivazione, mediante comunicazione scritta da inviarsi alla Conduttrice con un preavviso di almeno 15 (quindici) giorni rispetto alla data in cui il recesso avra' efficacia.",
+          "La comunicazione dovra' essere trasmessa mediante lettera raccomandata A/R o PEC.",
+          "E' esclusa la facolta' di recesso anticipato da parte della Conduttrice, che resta pertanto vincolata al rispetto della durata contrattuale concordata, salvo diverso accordo scritto tra le Parti."
         ]
       },
       {
